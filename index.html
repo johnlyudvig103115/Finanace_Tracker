@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Критично для корректного отображения на iPhone -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1a2e" />
+
+  <!-- PWA: установка на экран "Домой" iPhone -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Finance" />
+
+  <!-- Иконки для iOS (Apple требует отдельных тегов) -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- PWA манифест -->
+  <link rel="manifest" href="manifest.json" />
+
+  <title>Finance Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===================== ГЛАВНЫЙ ЭКРАН ===================== -->
+  <div id="screen-main" class="screen active">
+
+    <!-- Шапка -->
+    <header class="app-header">
+      <div class="header-balance">
+        <span class="balance-label">Баланс</span>
+        <span class="balance-amount" id="total-balance">0 ₽</span>
+      </div>
+      <!-- Кнопка-бургер для открытия меню -->
+      <button class="btn-icon" id="btn-open-menu" aria-label="Открыть меню">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Форма ввода транзакции -->
+    <section class="card form-card">
+      <h2 class="card-title">Новая запись</h2>
+
+      <div class="form-group">
+        <label for="input-amount">Сумма</label>
+        <!-- inputmode="decimal" открывает цифровую клавиатуру на iPhone -->
+        <div class="input-wrapper">
+          <input
+            type="text"
+            id="input-amount"
+            inputmode="decimal"
+            placeholder="0 или 1000+250"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+          />
+          <!-- Индикатор вычисленного значения -->
+          <span class="calc-preview" id="calc-preview"></span>
+        </div>
+        <p class="field-hint">Можно вводить выражения: 1000+250, 5000-300</p>
+      </div>
+
+      <div class="form-group">
+        <label for="input-type">Тип</label>
+        <div class="type-toggle">
+          <button class="type-btn active" data-type="expense">Расход</button>
+          <button class="type-btn" data-type="income">Доход</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="input-category">Категория</label>
+        <!-- Список категорий подтягивается динамически из localStorage -->
+        <select id="input-category">
+          <option value="">— Выберите категорию —</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="input-description">Описание</label>
+        <input
+          type="text"
+          id="input-description"
+          placeholder="Необязательно"
+          autocomplete="off"
+        />
+      </div>
+
+      <button class="btn-primary" id="btn-add">Добавить запись</button>
+    </section>
+
+    <!-- Список последних транзакций -->
+    <section class="card transactions-card">
+      <div class="transactions-header">
+        <h2 class="card-title">История</h2>
+        <button class="btn-text" id="btn-clear-all">Очистить всё</button>
+      </div>
+      <!-- Транзакции рендерятся сюда через JS -->
+      <ul class="transactions-list" id="transactions-list">
+        <li class="empty-state">Записей пока нет</li>
+      </ul>
+    </section>
+
+  </div><!-- /screen-main -->
+
+
+  <!-- ===================== ЭКРАН МЕНЮ ===================== -->
+  <div id="screen-menu" class="screen">
+
+    <header class="app-header">
+      <!-- Кнопка "Назад" -->
+      <button class="btn-icon" id="btn-close-menu" aria-label="Назад">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+      <h1 class="header-title">Меню</h1>
+      <div style="width:40px"></div><!-- Спейсер для центрирования заголовка -->
+    </header>
+
+    <!-- Управление категориями -->
+    <section class="card">
+      <h2 class="card-title">Категории</h2>
+
+      <div class="category-add-row">
+        <input
+          type="text"
+          id="input-new-category"
+          placeholder="Новая категория..."
+          autocomplete="off"
+        />
+        <button class="btn-secondary" id="btn-add-category">Добавить</button>
+      </div>
+
+      <!-- Список категорий с кнопками удаления -->
+      <ul class="category-list" id="category-list">
+        <!-- Рендерится через JS -->
+      </ul>
+    </section>
+
+    <!-- Экспорт данных -->
+    <section class="card">
+      <h2 class="card-title">Экспорт данных</h2>
+      <p class="section-description">Скачать все транзакции в формате CSV (открывается в Excel с поддержкой кириллицы).</p>
+      <button class="btn-primary" id="btn-export-csv">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;margin-right:8px">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Выгрузить в Excel (.csv)
+      </button>
+    </section>
+
+    <!-- Информация о приложении -->
+    <section class="card">
+      <h2 class="card-title">О приложении</h2>
+      <p class="section-description">Finance Tracker v1.0 — PWA для учёта личного бюджета. Работает офлайн, данные хранятся на устройстве.</p>
+    </section>
+
+  </div><!-- /screen-menu -->
+
+
+  <!-- ===================== УВЕДОМЛЕНИЕ (TOAST) ===================== -->
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+
+  <!-- Подключаем логику приложения -->
+  <script src="app.js"></script>
+</body>
+</html>
